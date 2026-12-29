@@ -7,6 +7,7 @@
 //   Undead Script (K)
 //   Lifesteal Script (amx_lifesteal_pct 3)   (shows the current value; on = above 0)
 //   Hide Data (O)                            (always green; O hides this list and the kill stats)
+//   Player Weapons (J)                       (always green; J: pick a player, see their kills per weapon)
 //
 // Each script keeps its own on/off state in a cvar; this plugin only reads them.
 // To add a script: add a line to LINES below (cvar name, "" = always on).
@@ -27,17 +28,17 @@
 #define HUD_COL_X 0.005      // same left edge as the stats box
 #define CH_ON   2
 #define CH_OFF  4
-#define LINES   5
+#define LINES   6
 
-new const g_Label[LINES][] = { "Pause Script",  "Camera Script",                 "Undead Script", "Lifesteal Script",       "Hide Data" }
-new const g_Cvar[LINES][]  = { "",              "amx_cams_on",                   "amx_undead_on", "amx_lifesteal_pct",      "" }
-new const g_Keys[LINES][]  = { "(P)",           "(I) (click change camera)",     "(K)",           "(amx_lifesteal_pct %d)", "(O)" }
+new const g_Label[LINES][] = { "Pause Script",  "Camera Script",                 "Undead Script", "Lifesteal Script",       "Hide Data", "Player Weapons" }
+new const g_Cvar[LINES][]  = { "",              "amx_cams_on",                   "amx_undead_on", "amx_lifesteal_pct",      "",          "" }
+new const g_Keys[LINES][]  = { "(P)",           "(I) (click change camera)",     "(K)",           "(amx_lifesteal_pct %d)", "(O)",       "(J)" }
 
 new g_pCvar[LINES]
 new g_pColY
 
 public plugin_init() {
-    register_plugin("Hotkeys HUD", "1.7", "Author")
+    register_plugin("Hotkeys HUD", "1.8", "Author")
     g_pColY = register_cvar("amx_hudcol_y", "0.20")   // shared with stats.sma
     set_task(REFRESH, "refresh", _, _, _, "b")
     register_clcmd("pause_toggle", "cmd_pause")

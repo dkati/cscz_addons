@@ -9,15 +9,19 @@
 //   == 12 τιμπες συνολικά, 30 κιλς (40%) ==  <- CT headshots / kills
 //   Player1: 8 τίμπες,15 κιλς (53%)
 //
-//   == Όρθιοι (3/30) ==                      <- CT HE grenade kills
-//   Player1: 3/15
+//   == Όπλα ==                               <- your own kills per weapon, one per line,
+//   ak47 5                                      most kills first (all of them)
+//   awp 2
+//
+// J ("weapons_table"): a menu with every player (both teams, bots too, most kills first); picking
+// one opens a window with that player's kills per weapon, one weapon per line.
 //
 // Kills are NOT counted by this plugin: they are read from the game with get_user_frags(),
 // so they always match the scoreboard (team kills -1, suicides -1, bomb defuse/plant +3,
 // frags kept when a player switches team). The plugin only counts what the scoreboard does not
-// track: headshots and HE kills (team kills don't count).
+// track: headshots and kills per weapon (team kills don't count).
 //
-// O ("data_toggle"): each player can hide the kill / headshot / HE part and the key list
+// O ("data_toggle"): each player can hide the kill / headshot / weapon part and the key list
 // (hotkeys_hud); the box then shows "Press O to show data" under the team lines.
 //
 // Console setting (can be changed live):
@@ -32,7 +36,21 @@
 
 // Per-player counters (index 1 to 32)
 new g_PlayerHeadshots[33]
-new g_PlayerHEKills[33]
+
+// Kills per weapon. Names as the game reports them in its death messages; anything else -> "other".
+new const g_WeaponName[][] = {
+    "ak47", "m4a1", "awp", "deagle", "usp", "glock18", "p228", "elite", "fiveseven", "mp5navy",
+    "ump45", "p90", "mac10", "tmp", "famas", "galil", "aug", "sg552", "scout", "sg550", "g3sg1",
+    "m249", "m3", "xm1014", "knife", "grenade", "other"
+}
+// shorter names for the box
+new const g_WeaponShow[][] = {
+    "ak47", "m4a1", "awp", "deagle", "usp", "glock", "p228", "elites", "five-seven", "mp5",
+    "ump", "p90", "mac10", "tmp", "famas", "galil", "aug", "sg552", "scout", "sg550", "g3sg1",
+    "m249", "m3", "xm1014", "knife", "HE", "other"
+}
+#define NUM_WEAPONS sizeof(g_WeaponName)
+new g_WeaponKills[33][NUM_WEAPONS]
 
 // Team scores, caught from the game's TeamScore message
 new g_ScoreCT = 0
@@ -43,13 +61,14 @@ new g_Lines[33]     // lines in the last box sent to each player (read by hotkey
 new bool:g_Hidden[33]   // player pressed O: kill stats (and the key list) hidden
 
 public plugin_init() {
-    register_plugin("Stats", "1.2", "Author")
+    register_plugin("Stats", "1.5", "Author")
 
     g_pColY = register_cvar("amx_hudcol_y", "0.20")
 
     register_event("DeathMsg", "event_deathmsg", "a")
     register_event("TeamScore", "event_team_score", "a")
     register_clcmd("data_toggle", "cmd_data_toggle")   // O, bound in czero_addon/userconfig.cfg
+    register_clcmd("weapons_table", "cmd_weapons_table")   // J, bound in czero_addon/userconfig.cfg
     register_event("TextMsg", "event_game_restart", "a", "2=#Game_Commencing", "2=#Game_will_restart_in")
 
     // Refresh the box every second (and shortly after every death)
@@ -78,13 +97,17 @@ public client_disconnected(id) {
     g_Lines[id] = 0
     g_Hidden[id] = false
     g_PlayerHeadshots[id] = 0
-    g_PlayerHEKills[id] = 0
+    clear_weapons(id)
+}
+
+clear_weapons(id) {
+    for (new w = 0; w < NUM_WEAPONS; w++) g_WeaponKills[id][w] = 0
 }
 
 public event_game_restart() {
     for (new i = 1; i <= 32; i++) {
         g_PlayerHeadshots[i] = 0
-        g_PlayerHEKills[i] = 0
+        clear_weapons(i)
     }
 }
 
@@ -114,9 +137,11 @@ public event_deathmsg() {
 
     new weapon[32]
     read_data(4, weapon, charsmax(weapon))
-    if (equali(weapon, "grenade")) {
-        g_PlayerHEKills[attacker]++
+    new w = NUM_WEAPONS - 1                    // "other"
+    for (new k = 0; k < NUM_WEAPONS - 1; k++) {
+        if (equali(weapon, g_WeaponName[k])) { w = k; break; }
     }
+    g_WeaponKills[attacker][w]++
 }
 
 // Headshots as a percentage of kills (rounded). Kills can be 0 or negative (team kills,
@@ -127,17 +152,16 @@ hs_percent(headshots, kills) {
     return pct > 100 ? 100 : pct
 }
 
-// The headshot and HE part, the same for everyone. Returns its length.
+// The headshot part, the same for everyone. Returns its length.
 build_kill_stats(msg[], maxlen) {
     new players[32], num
     get_players(players, num, "e", "CT")
 
-    new totalKills = 0, totalHS = 0, totalHE = 0
+    new totalKills = 0, totalHS = 0
     for (new j = 0; j < num; j++) {
         new id = players[j]
         totalKills += get_user_frags(id)
         totalHS += g_PlayerHeadshots[id]
-        totalHE += g_PlayerHEKills[id]
     }
 
     new name[32], len = 0
@@ -154,18 +178,108 @@ build_kill_stats(msg[], maxlen) {
         }
     }
 
-    if (totalHE > 0) {
-        if (len > 0) len += formatex(msg[len], maxlen - len, "^n")
-        len += formatex(msg[len], maxlen - len, "== Όρθιοι (%d/%d) ==^n", totalHE, totalKills)
-        for (new j = 0; j < num; j++) {
-            new id = players[j]
-            if (g_PlayerHEKills[id] > 0) {
-                get_user_name(id, name, charsmax(name))
-                len += formatex(msg[len], maxlen - len, "%s: %d/%d^n", name, g_PlayerHEKills[id], get_user_frags(id))
+    return len
+}
+
+// Your own kills per weapon, one weapon per line, most kills first. Returns its length.
+build_own_weapons(id, msg[], maxlen) {
+    new len = 0, used[NUM_WEAPONS]
+    for (;;) {
+        new best = -1
+        for (new w = 0; w < NUM_WEAPONS; w++) {
+            if (!used[w] && g_WeaponKills[id][w] > 0 && (best < 0 || g_WeaponKills[id][w] > g_WeaponKills[id][best])) best = w
+        }
+        if (best < 0) break
+        used[best] = 1
+        if (!len) len += formatex(msg[len], maxlen - len, "== Όπλα ==^n")
+        len += formatex(msg[len], maxlen - len, "%s %d^n", g_WeaponShow[best], g_WeaponKills[id][best])
+    }
+    return len
+}
+
+total_kills(id) {
+    new total = 0
+    for (new w = 0; w < NUM_WEAPONS; w++) total += g_WeaponKills[id][w]
+    return total
+}
+
+// "weapons_table" (bound to J): a menu with every player (both teams, bots too), most kills first.
+// Picking one opens a window with that player's kills per weapon, one weapon per line.
+public cmd_weapons_table(id) {
+    if (id < 1 || id > 32 || !is_user_connected(id)) return PLUGIN_HANDLED
+
+    new players[32], num
+    get_players(players, num)
+    // most kills first
+    for (new a = 0; a < num; a++) {
+        for (new b = a + 1; b < num; b++) {
+            if (total_kills(players[b]) > total_kills(players[a])) {
+                new tmp = players[a]; players[a] = players[b]; players[b] = tmp
             }
         }
     }
-    return len
+
+    new menu = menu_create("Kills per weapon: pick a player", "weapons_menu_pick")
+    new name[32], item[64], info[8], shown = 0
+    for (new j = 0; j < num; j++) {
+        new p = players[j]
+        new team = get_user_team(p)
+        if (team != 1 && team != 2) continue
+        get_user_name(p, name, charsmax(name))
+        formatex(item, charsmax(item), "%s%s \y(%d)", team == 2 ? "[CT] " : "[T] ", name, total_kills(p))
+        num_to_str(get_user_userid(p), info, charsmax(info))
+        menu_additem(menu, item, info)
+        shown++
+    }
+    if (!shown) {
+        menu_destroy(menu)
+        client_print(id, print_center, "No players yet.")
+        return PLUGIN_HANDLED
+    }
+    menu_display(id, menu, 0)
+    return PLUGIN_HANDLED
+}
+
+public weapons_menu_pick(id, menu, item) {
+    if (item == MENU_EXIT) { menu_destroy(menu); return PLUGIN_HANDLED; }
+    new info[8], access, callback
+    menu_item_getinfo(menu, item, access, info, charsmax(info), _, _, callback)
+    menu_destroy(menu)
+
+    // find the player by userid (the slot may have changed while the menu was open)
+    new userid = str_to_num(info), p = 0
+    for (new i = 1; i <= 32; i++) {
+        if (is_user_connected(i) && get_user_userid(i) == userid) { p = i; break; }
+    }
+    if (!p) { client_print(id, print_center, "That player has left."); return PLUGIN_HANDLED; }
+    show_player_weapons(id, p)
+    return PLUGIN_HANDLED
+}
+
+show_player_weapons(id, p) {
+    new name[32], title[48], text[1024], len = 0
+    get_user_name(p, name, charsmax(name))
+    new team = get_user_team(p)
+    new total = total_kills(p)
+    len += formatex(text[len], charsmax(text) - len, "%s  (%s)^n^nKills: %d   Headshots: %d^n^n",
+        name, team == 2 ? "CT" : "T", total, g_PlayerHeadshots[p])
+    if (!total) {
+        len += formatex(text[len], charsmax(text) - len, "No kills yet.^n")
+    } else {
+        new used[NUM_WEAPONS]
+        for (;;) {
+            new best = -1
+            for (new w = 0; w < NUM_WEAPONS; w++) {
+                if (!used[w] && g_WeaponKills[p][w] > 0 && (best < 0 || g_WeaponKills[p][w] > g_WeaponKills[p][best])) best = w
+            }
+            if (best < 0) break
+            used[best] = 1
+            len += formatex(text[len], charsmax(text) - len, "%s   %d^n", g_WeaponShow[best], g_WeaponKills[p][best])
+        }
+    }
+    len += formatex(text[len], charsmax(text) - len, "^nPress J for another player.")
+    copy(title, charsmax(title), name)
+    show_motd(id, text, title)
 }
 
 public refresh_hud() {
@@ -197,9 +311,17 @@ public refresh_hud() {
         if (g_Hidden[id]) {
             if (len > 0) len += formatex(msg[len], charsmax(msg) - len, "^n")
             len += formatex(msg[len], charsmax(msg) - len, "Press O to show data^n")
-        } else if (klen > 0) {
-            if (len > 0) len += formatex(msg[len], charsmax(msg) - len, "^n")
-            len += formatex(msg[len], charsmax(msg) - len, "%s", kills)
+        } else {
+            if (klen > 0) {
+                if (len > 0) len += formatex(msg[len], charsmax(msg) - len, "^n")
+                len += formatex(msg[len], charsmax(msg) - len, "%s", kills)
+            }
+            // your own kills per weapon (the whole team's table is on J)
+            new own[300]
+            if (build_own_weapons(id, own, charsmax(own)) > 0) {
+                if (len > 0) len += formatex(msg[len], charsmax(msg) - len, "^n")
+                len += formatex(msg[len], charsmax(msg) - len, "%s", own)
+            }
         }
         new lines = 0
         for (new k = 0; k < len; k++) if (msg[k] == '^n') lines++
