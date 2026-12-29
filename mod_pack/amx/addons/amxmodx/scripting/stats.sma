@@ -1,4 +1,5 @@
 #include <amxmodx>
+#include <cscz_menu>
 
 // Stats box: one green box at the top left (HUD channel 1), for every human player.
 // Replaces the old showenemies + headshot_pun plugins.
@@ -61,10 +62,14 @@ new const DETAILS_MENU[] = "StatsPlayerWeapons"
 new g_Lines[33]     // lines in the last box sent to each player (read by hotkeys_hud)
 new bool:g_Hidden[33]   // player pressed O: kill stats (and the key list) hidden
 
+new g_pWeapons          // amx_weapons_on: 0 = the J menu is off (checkbox in Create Server > Game tab)
+
 public plugin_init() {
-    register_plugin("Stats", "1.6", "Author")
+    register_plugin("Stats", "1.7", "Author")
 
     g_pColY = register_cvar("amx_hudcol_y", "0.20")
+    g_pWeapons = register_cvar("amx_weapons_on", "1")
+    cscz_read_menu_choice("amx_weapons_on", g_pWeapons, register_cvar("amx_weapons_seen", ""))
 
     register_event("DeathMsg", "event_deathmsg", "a")
     register_event("TeamScore", "event_team_score", "a")
@@ -209,6 +214,10 @@ total_kills(id) {
 // Picking one shows that player's kills per weapon, one weapon per line.
 public cmd_weapons_table(id) {
     if (id < 1 || id > 32 || !is_user_connected(id)) return PLUGIN_HANDLED
+    if (!get_pcvar_num(g_pWeapons)) {
+        client_print(id, print_center, "Player Weapons: Off")
+        return PLUGIN_HANDLED
+    }
 
     new players[32], num
     get_players(players, num)

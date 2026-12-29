@@ -3,6 +3,7 @@
 #include <engine>
 #include <fakemeta>
 #include <hamsandwich>
+#include <cscz_menu>
 
 // Security cameras for dead players.
 // When a human player dies, their view switches to the map's fixed cameras:
@@ -58,9 +59,9 @@ public plugin_precache() {
 }
 
 public plugin_init() {
-    register_plugin("Security Cameras", "1.9", "Author")
+    register_plugin("Security Cameras", "2.0", "Author")
 
-    g_pOn = register_cvar("amx_cams_on", "1")
+    cscz_read_menu_choice("amx_cams_on", (g_pOn = register_cvar("amx_cams_on", "1")), register_cvar("amx_cams_seen", ""))
 
     register_concmd("amx_cam_add", "cmd_add", ADMIN_CFG, "<place name> - save a camera here")
     register_concmd("amx_cam_list", "cmd_list", ADMIN_CFG, "- list this map's cameras")
