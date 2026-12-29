@@ -33,6 +33,9 @@ scripts/update.ps1        the GitHub updater (OTA)
   always applied against the original game files. Never hardcode file lists.
 - `config.cfg` (player keys, sensitivity, name) is never copied or touched. Mod settings belong in
   `mod_pack/czero_addon/userconfig.cfg`.
+- `czero\settings.scr` holds the player's server name/password/options and is rewritten by the game, so
+  it is never replaced: the installer only adds/removes our `amx_*` entries (`Add-ServerOptions`),
+  keeping the player's last choice across reinstalls.
 - Skipped repo junk: `*.ztmp`, `custom_DELETE*`, `tempdecal_moveToCzeroRoot.wad`.
 - Check changes with `install.bat -DryRun` (changes nothing). Test installer changes on a fake game
   folder (copies of only the affected files + `hl.exe`) and compare hashes after uninstall,
@@ -60,10 +63,14 @@ scripts/update.ps1        the GitHub updater (OTA)
   `codeload.github.com/dkati/cscz_addons/zip/<sha>` (~100 MB), unpacks it to `%TEMP%` and runs that
   version's `scripts/cscz-mod.ps1 -Action Install`, then writes `commit.txt` (`<sha7> <date> <title>`).
   It asks for admin rights itself before installing. Test offline with `-ZipFile <zip> -Commit <x>`.
+- The updater never installs over a newer version: it compares `version.txt` with the top version in
+  GitHub's CHANGELOG.md (`-Force` overrides), so the changelog must be right in every release. It
+  unpacks without the zip's top folder to keep paths under 260 characters, and must stop early with
+  `exit $exitCode` (`return` would lose the code).
 - The installer exits with code 2 when it refuses (never-started game) so the updater doesn't record
   a version. `-Action Status` shows the recorded GitHub version.
-- The installer sets read-only itself on files in `$ReadOnlyDest` (the spray `czero\tempdecal.wad`),
-  because zips and git checkouts don't keep that flag.
+- The installer clears read-only on every file it copies (zips and git checkouts don't keep that
+  flag anyway); `$ReadOnlyDest` is empty since the spray rework.
 - Players only get what is committed and pushed to `main`.
 
 ## How we work
@@ -84,10 +91,15 @@ scripts/update.ps1        the GitHub updater (OTA)
 - Custom plugins:
   - `kill_puns` – random Greek taunt to a human killer (center text)
   - `stats` – one green box top-left (channel 1), sent per human player: own team's round wins +
-    enemies alive, then CT headshots/kills with %, then CT HE kills. Kills come from
+    enemies alive, then CT headshots/kills with %, then "== Όπλα ==": the viewer's OWN kills per
+    weapon, one weapon per line, all of them, most first (weapon = the game's death-message name,
+    shortened; reset on game restart). J (`weapons_table`) opens a menu of every player (both teams, bots too,
+    "[CT] name (kills)", most kills first); picking one shows that player's kills,
+    headshots and kills per weapon as a text menu, one weapon per line (9 = back, 0 = exit). It was a
+    MOTD window (`show_motd`) until the game crashed right after picking a player; don't use it here. Replaced the HE-kills part. Kills come from
     `get_user_frags()` so they match the scoreboard; team kills don't count as headshot/HE. Cvar
     `amx_hudcol_y` = top of the box (the key list follows below it). O (`data_toggle`) is per player:
-    hides the kill/headshot/HE part and the key list, leaving the team lines plus "Press O to show
+    hides the kill/headshot/weapon part and the key list, leaving the team lines plus "Press O to show
     data"; public `stats_hidden(id)` tells hotkeys_hud. (Replaces the old
     `showenemies` + `headshot_pun`.)
   - `wallhack` – distance/direction to the last <5 enemies (center, channel 3, updated every 0.1 s)
@@ -120,7 +132,7 @@ scripts/update.ps1        the GitHub updater (OTA)
     same position, empty lines as placeholders:
     "Pause Script (P)", "Camera Script (I) (click change camera)", "Undead Script (K)",
     "Lifesteal Script (amx_lifesteal_pct 3)" (shows the current value; green while > 0),
-    "Hide Data (O)" (always green). Not shown to players who hid the data with O. A `%d` in
+    "Hide Data (O)", "Player Weapons (J)" (both always green). Not shown to players who hid the data with O. A `%d` in
     `g_Keys` is replaced by that line's cvar value.
     It only reads the other scripts' on/off cvars; a new script gets a line in its `g_Label/g_Cvar/
     g_Keys` tables.
@@ -131,9 +143,27 @@ scripts/update.ps1        the GitHub updater (OTA)
     dropped: setting the cvar to 0 already turns it off). Healing above 10 HP ends last_breath's countdown or its
     protection (last_breath checks the health itself). Nothing happens at full health. `amx_lifesteal_debug 1` explains every hit in the bottom-left text area and the console
     (damage, heal, or why there was no heal).
+  - `blood_hits` – blood size by body part: headshot `amx_blood_head` (22, one big burst per shot), body at
+    most `amx_blood_body` (9), legs at most `amx_blood_legs` (3); `amx_blood_on 0` = the game's own sizes.
+    During `Ham_TraceAttack` it rewrites the size in the game's `TE_BLOODSPRITE` message. Headshots on a
+    helmet (sparks, no blood in the game) get a burst sent by the plugin. Hooks bots separately.
+  - `round_modes` – "Σαψαλικο mode": bonus rounds between the normal ones, chosen in Create Server > Game tab
+    before the map starts, with one list = cvar `amx_saps`: 0 off, else 9 + mode * 4 + frequency (mode 0
+    1HP + grenades only, 1 1HP + a random pistol per player; 1-8 were dropped modes, numbers kept so saved
+    choices stay right; frequency 0-3 = after
+    2/3/5/10 normal rounds; the bonus round itself isn't counted). Each player's gear is saved at the start
+    of the bonus round and given back in the next one, dead or alive; no buying and no knife in it. A CT win scores as usual; a terrorist win gives no point
+    (`m_iNumTerroristWins` is put back, only if it matches the score just sent) and shows "Αχρηστοι...". Grenades
+    and spare pistol ammo never run out and the round's weapon can't be dropped; CZ bots don't throw them by themselves, so the plugin aims and throws for bots
+    (`fw_cmdstart`). One list on purpose: that screen can't hide,
+    disable or separate rows (no dividers), every row is a setting. The entry lives in
+    `mod_pack/server_options.scr` (numbers must match the plugin), their texts are `Cscz_*` in
+    `czero_english.txt`. The game writes the choice to `czero/settings.scr` just before starting the map;
+    the plugin reads it from there whenever the file changed (its cvars don't exist yet on the first map).
+    1 HP rounds set max health to 1, which stops lifesteal and makes last_breath skip the player.
   - `sequentialkills` – disabled; its `misc/*kill.wav` sounds don't exist
 - Extra keys are bound in `mod_pack/czero_addon/userconfig.cfg`: P = `pause_toggle`, I = `cams_toggle`,
-  K = `undead_toggle`, J is unbound (was lifesteal_toggle; CZ's "cheer" before that), L = `cam_chase`, O = `data_toggle` (each player hides/shows their own
+  K = `undead_toggle`, J = `weapons_table` (pick a player, see their kills per weapon; J was lifesteal_toggle and CZ's "cheer" before), L = `cam_chase`, O = `data_toggle` (each player hides/shows their own
   kill stats + key list; O used to be an unused "next camera" key). Every player can use all of them (no host/admin check). I and K turn
   a script on/off for everyone and show a big DHUD "Camera Script: On/Off (name)" / "Undead Script:
   On/Off (name)" to all. Turning undead off removes active protection. The on/off cvars keep their
@@ -224,6 +254,13 @@ scripts/update.ps1        the GitHub updater (OTA)
 - Game logos are always one color (the menu tints a gray ramp), so a multi-color spray isn't possible
   through the menu.
 - `custom.hpk` is the game's spray cache; keep it writable.
+
+## Blood
+
+- Blood in the air on a hit: `czero_addon/sprites/bloodspray.spr` (burst) + `blood.spr` (drops), made by
+  `python scripts/make_blood.py` (needs numpy, so no `-I`). They override the originals in `valve/sprites`. The engine
+  takes the speed from the frame count (keep it) and the on-screen size from the frame size. `DARK` = how dark the red is.
+- Blood on walls: the `{blood*` decals in `czero_addon/decals.wad` (separate, already realistic).
 
 ## Images
 
