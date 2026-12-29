@@ -1,6 +1,7 @@
 #include <amxmodx>
 #include <fakemeta>
 #include <fun>
+#include <cscz_menu>
 
 // A CT player who stays alive with low health (amx_lastbreath_hp or less) for longer than
 // amx_lastbreath_time seconds cannot die for the rest of the round, or until their health rises
@@ -30,11 +31,11 @@ new g_pHp, g_pTime
 new g_pOn
 
 public plugin_init() {
-    register_plugin("Last Breath (CT)", "1.5", "Author")
+    register_plugin("Last Breath (CT)", "1.6", "Author")
 
     g_pHp = register_cvar("amx_lastbreath_hp", "10")
     g_pTime = register_cvar("amx_lastbreath_time", "3.0")
-    g_pOn = register_cvar("amx_undead_on", "1")
+    cscz_read_menu_choice("amx_undead_on", (g_pOn = register_cvar("amx_undead_on", "1")), register_cvar("amx_undead_seen", ""))
 
     // New round (freeze time start)
     register_event("HLTV", "event_new_round", "a", "1=0", "2=0")

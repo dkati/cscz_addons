@@ -132,7 +132,7 @@ scripts/update.ps1        the GitHub updater (OTA)
     same position, empty lines as placeholders:
     "Pause Script (P)", "Camera Script (I) (click change camera)", "Undead Script (K)",
     "Lifesteal Script (amx_lifesteal_pct 3)" (shows the current value; green while > 0),
-    "Hide Data (O)", "Player Weapons (J)" (both always green). Not shown to players who hid the data with O. A `%d` in
+    "Hide Data (O)" (always green), "Player Weapons (J)". Not shown to players who hid the data with O. A `%d` in
     `g_Keys` is replaced by that line's cvar value.
     It only reads the other scripts' on/off cvars; a new script gets a line in its `g_Label/g_Cvar/
     g_Keys` tables.
@@ -166,6 +166,10 @@ scripts/update.ps1        the GitHub updater (OTA)
   - `revenge` – the enemy who killed a human is remembered for the next round; killing him in it with a headshot
     gives `amx_revenge_hp` (50) health, also above 100. On/off = cvar `amx_revenge`, a checkbox in the same tab. Neither runs in bonus rounds (they ask
     round_modes' public `bonus_round()`, so keep them after it in plugins.ini); a grudge waits for the round after.
+    Until then he glows green only on that player's screen (`FM_AddToFullPack`, hooked only while a grudge is open);
+    if he is also the bounty, red and green alternate.
+  - Checkboxes in the Game tab also set how a map starts for `amx_cams_on`, `amx_undead_on` and `amx_weapons_on`
+    (the J menu, in stats); I and K still switch the first two during play.
   - In Greek texts a headshot is called "τίμπα" (not "κεφαλιά").
   - Choices of the Game tab are read with `include/cscz_menu.inc` (`cscz_read_menu_choice`).
   - `sequentialkills` – disabled; its `misc/*kill.wav` sounds don't exist

@@ -30,3 +30,24 @@
 		{ "1" }
 	}
 
+	"amx_cams_on"
+	{
+		"#Cscz_Cams"
+		{ BOOL }
+		{ "1" }
+	}
+
+	"amx_undead_on"
+	{
+		"#Cscz_Undead"
+		{ BOOL }
+		{ "1" }
+	}
+
+	"amx_weapons_on"
+	{
+		"#Cscz_Weapons"
+		{ BOOL }
+		{ "1" }
+	}
+
