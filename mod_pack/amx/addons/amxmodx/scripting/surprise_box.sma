@@ -18,7 +18,7 @@
 #define HEALTH     10
 #define MONEY      2000
 #define MAX_MONEY  16000
-#define SPEED      1.4      // times the weapon's normal speed; the server's sv_maxspeed (320) still limits it
+#define SPEED      1.6      // times the weapon's normal speed (knife 250 -> 400); sv_maxspeed in listenserver.cfg is the limit
 #define HOVER      10.0     // height above the floor
 #define GLOW       20
 #define TASK_DROP  7000
@@ -41,7 +41,7 @@ public plugin_precache() {
 }
 
 public plugin_init() {
-    register_plugin("Surprise Box", "1.0", "Author")
+    register_plugin("Surprise Box", "1.1", "Author")
     g_pOn = register_cvar("amx_box", "1")
     g_pChance = register_cvar("amx_box_chance", "20")
     cscz_read_menu_choice("amx_box", g_pOn, register_cvar("amx_box_seen", ""))
