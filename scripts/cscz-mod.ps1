@@ -297,6 +297,7 @@ function Invoke-Install {
         Invoke-Uninstall
         if ([IO.Directory]::Exists((Get-StateDir)) -and -not $DryRun) {
             Write-Bad 'Uninstall did not finish cleanly, so the install was stopped.'
+            $script:exitCode = 1        # so the updater doesn't record a version
             return
         }
         Write-Info ''
