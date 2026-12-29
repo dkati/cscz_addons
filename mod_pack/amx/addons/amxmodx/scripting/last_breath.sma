@@ -1,4 +1,5 @@
 #include <amxmodx>
+#include <fakemeta>
 #include <fun>
 
 // A CT player who stays alive with low health (amx_lastbreath_hp or less) for longer than
@@ -29,7 +30,7 @@ new g_pHp, g_pTime
 new g_pOn
 
 public plugin_init() {
-    register_plugin("Last Breath (CT)", "1.4", "Author")
+    register_plugin("Last Breath (CT)", "1.5", "Author")
 
     g_pHp = register_cvar("amx_lastbreath_hp", "10")
     g_pTime = register_cvar("amx_lastbreath_time", "3.0")
@@ -98,6 +99,11 @@ public check_players() {
 
     for (new i = 0; i < num; i++) {
         new id = players[i]
+
+        // 1 HP rounds (round_modes sets max health to 1): everyone would become undead
+        new Float:maxHealth
+        pev(id, pev_max_health, maxHealth)
+        if (maxHealth <= float(lowHp)) continue
 
         // Undead, but healed back above the limit (e.g. by life steal): back to normal.
         // Dropping to the limit again starts a new countdown.

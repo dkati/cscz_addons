@@ -218,8 +218,58 @@ function Invoke-Uninstall {
         return
     }
 
+    Remove-ServerOptions
     [IO.Directory]::Delete((Get-StateDir), $true)
     Write-Good 'Mod uninstalled. The game is back to how it was before the install.'
+}
+
+# --- our choices in the Create Server screen (Game tab): czero\settings.scr
+# The game keeps the player's own server settings (name, password, ...) in the same file and rewrites
+# it at every map start, so it is never replaced or backed up: only our entries (cvar names starting
+# with "amx_") are put in and taken out. The entries are in mod_pack\server_options.scr.
+$Latin1 = [Text.Encoding]::GetEncoding(28591)     # keeps every byte as it is
+$OurOption = '(?ms)^\t"(amx_\w+)"\r?\n\t\{.*?^\t\}\r?\n(?:\r?\n)?'
+
+function Get-SettingsFile { Join-Path $GameDir 'czero\settings.scr' }
+
+# What the player last chose in our entries: name -> value.
+function Read-ServerChoices {
+    $out = @{}
+    $f = Get-SettingsFile
+    if ([IO.File]::Exists($f)) {
+        foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f, $Latin1), $OurOption)) {
+            if ($m.Value -match '(?m)^\t\t\{ "([^"]*)" \}') { $out[$m.Groups[1].Value] = $Matches[1] }
+        }
+    }
+    return $out
+}
+
+function Remove-ServerOptions {
+    $f = Get-SettingsFile
+    if (-not [IO.File]::Exists($f)) { return }
+    $old = [IO.File]::ReadAllText($f, $Latin1)
+    $new = [regex]::Replace($old, $OurOption, '')
+    if ($new -ne $old) { Clear-ReadOnly $f; [IO.File]::WriteAllText($f, $new, $Latin1) }
+}
+
+function Add-ServerOptions([hashtable]$choices) {
+    $f = Get-SettingsFile
+    $src = Join-Path $RepoRoot 'server_options.scr'
+    if (-not [IO.File]::Exists($src)) { return }
+    if (-not [IO.File]::Exists($f)) { Write-Warning 'czero\settings.scr not found: the round modes are missing from Create Server.'; return }
+    Remove-ServerOptions
+    $text = [IO.File]::ReadAllText($f, $Latin1)
+    $add = [regex]::Replace([IO.File]::ReadAllText($src, $Latin1), $OurOption, {
+        param($m)
+        $name = $m.Groups[1].Value
+        if (-not $choices.ContainsKey($name)) { return $m.Value }
+        return [regex]::Replace($m.Value, '(?m)^\t\t\{ "[^"]*" \}', "`t`t{ `"$($choices[$name])`" }")
+    })
+    $start = [regex]::Match($text, 'DESCRIPTION SERVER_OPTIONS\s*?\r?\n\{\r?\n')
+    if (-not $start.Success) { Write-Warning 'czero\settings.scr looks different than expected: the round modes are missing from Create Server.'; return }
+    if ($start.Value -notmatch '\r\n') { $add = $add -replace '\r\n', "`n" }
+    Clear-ReadOnly $f
+    [IO.File]::WriteAllText($f, $text.Insert($start.Index + $start.Length, $add), $Latin1)
 }
 
 # --- changelog (CHANGELOG.md next to mod_pack: "## <version>" headings, "- " bullets, newest first)
@@ -292,6 +342,7 @@ function Invoke-Install {
         return
     }
     $previousVersion = Read-InstalledVersion     # read before the uninstall below removes it
+    $serverChoices = Read-ServerChoices          # same
     if ([IO.Directory]::Exists((Get-StateDir))) {
         Write-Info 'The mod is already installed - removing the installed version first...'
         Invoke-Uninstall
@@ -357,6 +408,7 @@ function Invoke-Install {
         }
     }
     finally { $writer.Dispose() }
+    Add-ServerOptions $serverChoices
 
     Write-Good 'Mod installed.'
     Write-Info "Backup of the replaced game files: $(Get-StateDir)"

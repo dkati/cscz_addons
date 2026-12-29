@@ -1,0 +1,18 @@
+	"amx_saps"
+	{
+		"#Cscz_Saps"
+		{
+			LIST
+			"#Cscz_Saps_0" "0"
+			"#Cscz_Saps_9" "9"
+			"#Cscz_Saps_10" "10"
+			"#Cscz_Saps_11" "11"
+			"#Cscz_Saps_12" "12"
+			"#Cscz_Saps_13" "13"
+			"#Cscz_Saps_14" "14"
+			"#Cscz_Saps_15" "15"
+			"#Cscz_Saps_16" "16"
+		}
+		{ "0.000000" }
+	}
+
