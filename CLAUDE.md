@@ -148,9 +148,9 @@ scripts/update.ps1        the GitHub updater (OTA)
     During `Ham_TraceAttack` it rewrites the size in the game's `TE_BLOODSPRITE` message. Headshots on a
     helmet (sparks, no blood in the game) get a burst sent by the plugin. Hooks bots separately.
   - `round_modes` – "Σαψαλικο mode": bonus rounds between the normal ones, chosen in Create Server > Game tab
-    before the map starts, with one list = cvar `amx_saps`: 0 off, else 9 + mode * 4 + frequency (mode 0
-    1HP + grenades only, 1 1HP + a random pistol per player; 1-8 were dropped modes, numbers kept so saved
-    choices stay right; frequency 0-3 = after
+    before the map starts, with one list = cvar `amx_bonus`: 0 off, else 1 + mode * 4 + frequency (mode 0
+    1HP + grenades only, 1 1HP + a random pistol per player; the game uses the number as
+    the list position: no gaps, and rename the cvar when the list changes (it was `amx_saps`), else old choices show blank; frequency 0-3 = after
     2/3/5/10 normal rounds; the bonus round itself isn't counted). Each player's gear is saved at the start
     of the bonus round and given back in the next one, dead or alive; no buying and no knife in it. A CT win scores as usual; a terrorist win gives no point
     (`m_iNumTerroristWins` is put back, only if it matches the score just sent) and shows "Αχρηστοι...". Grenades
@@ -161,6 +161,13 @@ scripts/update.ps1        the GitHub updater (OTA)
     `czero_english.txt`. The game writes the choice to `czero/settings.scr` just before starting the map;
     the plugin reads it from there whenever the file changed (its cvars don't exist yet on the first map).
     1 HP rounds set max health to 1, which stops lifesteal and makes last_breath skip the player.
+  - `bounty` – every round a random T bot is wanted (glows red, name shown to CTs at the start); the CT who kills him with
+    a headshot gets `amx_bounty_money` (3000). On/off = cvar `amx_bounty`, a checkbox in Create Server > Game tab.
+  - `revenge` – the enemy who killed a human is remembered for the next round; killing him in it with a headshot
+    gives `amx_revenge_hp` (50) health, also above 100. On/off = cvar `amx_revenge`, a checkbox in the same tab. Neither runs in bonus rounds (they ask
+    round_modes' public `bonus_round()`, so keep them after it in plugins.ini); a grudge waits for the round after.
+  - In Greek texts a headshot is called "τίμπα" (not "κεφαλιά").
+  - Choices of the Game tab are read with `include/cscz_menu.inc` (`cscz_read_menu_choice`).
   - `sequentialkills` – disabled; its `misc/*kill.wav` sounds don't exist
 - Extra keys are bound in `mod_pack/czero_addon/userconfig.cfg`: P = `pause_toggle`, I = `cams_toggle`,
   K = `undead_toggle`, J = `weapons_table` (pick a player, see their kills per weapon; J was lifesteal_toggle and CZ's "cheer" before), L = `cam_chase`, O = `data_toggle` (each player hides/shows their own

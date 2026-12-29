@@ -4,6 +4,7 @@
 #include <fakemeta>
 #include <fun>
 #include <hamsandwich>
+#include <cscz_menu>
 
 // Round modes ("Σαψαλικο mode"): after every few normal rounds comes a bonus round with special rules.
 //
@@ -14,7 +15,7 @@
 // The CTs can only gain from it: their win counts as usual, a terrorist win doesn't give a point.
 //
 // Chosen in the game's Create Server screen (Game tab), before the map starts:
-//   amx_saps   0 = off, otherwise 9 + mode * 4 + how often (1-8 were modes that no longer exist = off):
+//   amx_bonus   0 = off, otherwise 1 + mode * 4 + how often:
 //     mode       0 = 1 HP + grenades only, 1 = 1 HP + random pistol
 //     how often  0 = after 2 normal rounds, 1 = after 3, 2 = after 5, 3 = after 10
 // One setting, because that screen can't gray out a second list while the mode is off.
@@ -22,10 +23,10 @@
 //
 // The screen saves its choices to czero/settings.scr just before it starts the map. The very first
 // time, this plugin's cvars don't exist yet when the game sends them, so the plugin reads the file
-// itself whenever it has changed since the last time it looked. The entries in that file (menu
+// itself whenever it has changed since the last time it looked (include/cscz_menu.inc). The entries in that file (menu
 // texts, choices) come from mod_pack/server_options.scr; keep the numbers there and here the same.
-
-#define SETTINGS_FILE "settings.scr"
+// The game uses the number as the position in the list, so they must be 0, 1, 2... without gaps; if
+// the list changes, rename the cvar, or old saved choices point at the wrong line (or at none: blank).
 
 // what a mode does
 #define M_HP1     (1<<0)
@@ -33,7 +34,7 @@
 #define M_PISTOL  (1<<2)
 #define M_WEAPONS (M_NADES | M_PISTOL)
 
-#define FIRST_CHOICE 9      // amx_saps of the first mode with the first frequency
+#define FIRST_CHOICE 1      // amx_bonus of the first mode with the first frequency
 new const g_Name[][] = { "1HP + Μόνο μπόμπες", "1HP + Τυχαίο πιστόλι" }
 new const g_Rules[] = { M_HP1 | M_NADES, M_HP1 | M_PISTOL }
 new const g_Every[] = { 2, 3, 5, 10 }
@@ -78,9 +79,9 @@ new g_SavArmor[33], CsArmorType:g_SavArmorType[33], bool:g_SavKit[33], bool:g_Sa
 new bool:g_IsBot[33], g_Target[33], Float:g_NextLook[33], Float:g_NextThrow[33]
 
 public plugin_init() {
-    register_plugin("Round Modes", "4.0", "Author")
-    g_pMode = register_cvar("amx_saps", "0")
-    g_pSeen = register_cvar("amx_saps_seen", "")        // time of the settings file read last
+    register_plugin("Round Modes", "4.2", "Author")
+    g_pMode = register_cvar("amx_bonus", "0")
+    g_pSeen = register_cvar("amx_bonus_seen", "")        // time of the settings file read last
 
     register_event("HLTV", "event_new_round", "a", "1=0", "2=0")
     register_event("TextMsg", "event_restart", "a", "2=#Game_Commencing", "2=#Game_will_restart_in")
@@ -100,7 +101,7 @@ public plugin_init() {
     register_forward(FM_CmdStart, "fw_cmdstart")
     register_clcmd("drop", "cmd_drop")
     set_task(NADE_REFILL, "refill_nades", TASK_REFILL, _, _, "b")
-    read_menu_choice()
+    cscz_read_menu_choice("amx_bonus", g_pMode, g_pSeen)
 }
 
 // CZ bots are a separate kind of player: hook them too, once, on the first bot (see lifesteal).
@@ -128,32 +129,12 @@ public client_disconnected(id) {
     g_IsBot[id] = false
 }
 
-// ---------------------------------------------------------------- the choice made in the menu
-
-read_menu_choice() {
-    if (!file_exists(SETTINGS_FILE)) return
-    new time[16], seen[16]
-    num_to_str(GetFileTime(SETTINGS_FILE, FileTime_LastChange), time, charsmax(time))
-    get_pcvar_string(g_pSeen, seen, charsmax(seen))
-    if (equal(time, seen)) return               // same map start as before: keep console changes
-    set_pcvar_string(g_pSeen, time)
-
-    new file = fopen(SETTINGS_FILE, "rt")
-    if (!file) return
-    new line[128], bool:found = false
-    while (!feof(file)) {
-        fgets(file, line, charsmax(line))
-        trim(line)
-        if (equal(line, "^"amx_saps^"")) found = true
-        else if (found && equal(line, "{ ^"", 3)) {      // the chosen value: { "2.000000" }
-            set_pcvar_num(g_pMode, str_to_num(line[3]))
-            break
-        }
-    }
-    fclose(file)
-}
-
 // ---------------------------------------------------------------- rounds
+
+// Used by bounty.amxx and revenge.amxx (via callfunc): 1 = a bonus round is being played.
+public bonus_round() {
+    return g_Now ? 1 : 0
+}
 
 public event_restart() {
     g_Normal = 0

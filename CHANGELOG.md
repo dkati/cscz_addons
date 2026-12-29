@@ -8,6 +8,8 @@ Format: a `## <version>` line, then one `- ` bullet per change.
 - New "Σαψαλικο mode": a bonus round after every 2, 3, 5 or 10 rounds, with 1 HP + grenades only or 1 HP + a random pistol (Create Server > Game tab)
 - Bonus round: no knife, no buying, and you get your guns and armor back afterwards, even if you died
 - Bonus round: a CT win counts, a terrorist win gives no point ("Αχρηστοι...")
+- New bounty: every round a random terrorist bot is wanted and glows red, a headshot on him gives 3000$ (on/off in Create Server > Game tab)
+- New revenge: headshot the enemy who killed you last round and get +50 health (on/off in Create Server > Game tab)
 - More realistic blood, and its size depends on the hit: big for the head, small for the legs
 - J: a player's kills open as a simple menu (picking a player could crash the game)
 - Main menu: new names "Παιξε μονος", "Κανε πιστα", "Βρες πιστα"

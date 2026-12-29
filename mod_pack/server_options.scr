@@ -1,18 +1,32 @@
-	"amx_saps"
+	"amx_bonus"
 	{
 		"#Cscz_Saps"
 		{
 			LIST
 			"#Cscz_Saps_0" "0"
-			"#Cscz_Saps_9" "9"
-			"#Cscz_Saps_10" "10"
-			"#Cscz_Saps_11" "11"
-			"#Cscz_Saps_12" "12"
-			"#Cscz_Saps_13" "13"
-			"#Cscz_Saps_14" "14"
-			"#Cscz_Saps_15" "15"
-			"#Cscz_Saps_16" "16"
+			"#Cscz_Saps_1" "1"
+			"#Cscz_Saps_2" "2"
+			"#Cscz_Saps_3" "3"
+			"#Cscz_Saps_4" "4"
+			"#Cscz_Saps_5" "5"
+			"#Cscz_Saps_6" "6"
+			"#Cscz_Saps_7" "7"
+			"#Cscz_Saps_8" "8"
 		}
 		{ "0.000000" }
+	}
+
+	"amx_bounty"
+	{
+		"#Cscz_Bounty"
+		{ BOOL }
+		{ "1" }
+	}
+
+	"amx_revenge"
+	{
+		"#Cscz_Revenge"
+		{ BOOL }
+		{ "1" }
 	}
 
