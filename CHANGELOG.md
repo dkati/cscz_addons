@@ -6,6 +6,7 @@ Format: a `## <version>` line, then one `- ` bullet per change.
 
 ## 6.0.0
 - New headshot streak: headshots in a row without dying give 500$ (2), +25 health (3) and a gold glow for everyone to see (5) (on/off in Create Server > Game tab)
+- New surprise box: dead bots sometimes leave a box (up to 3 per round), walk over it for +10 health, 2000$, all grenades, faster running this round, or "Μαλλιά" (on/off in Create Server > Game tab)
 
 ## 5.2.0
 - New "Σαψαλικο mode": a bonus round after every 2, 3, 5 or 10 rounds, with 1 HP + grenades only or 1 HP + a random pistol (Create Server > Game tab)
