@@ -172,8 +172,8 @@ scripts/update.ps1        the GitHub updater (OTA)
     5 = message to all + gold glow until death. Other kills neither count nor break it; bonus rounds are ignored
     (a death there keeps the streak). On/off = cvar `amx_streak`, a checkbox in the same tab.
   - `surprise_box` – a dead bot leaves a box with `amx_box_chance` % (20), at most 3 per round, none in bonus rounds. The
-    first human over it gets one of five equally likely gifts: +10 health, +2000$, all grenades, speed x1.4 for the
-    round (re-applied in PreThink because the game resets it; `sv_maxspeed` 320 caps it), or "Μαλλιά" = nothing.
+    first human over it gets one of five equally likely gifts: +10 health, +2000$, all grenades, speed x1.6 for the
+    round (re-applied in PreThink because the game resets it; `sv_maxspeed` 400 in listenserver.cfg caps it, and so does the client's own `cl_forwardspeed` 400), or "Μαλλιά" = nothing.
     Model `w_weaponbox.mdl` from Half-Life. On/off = cvar `amx_box`, a checkbox in the same tab.
   - Glow colors: bounty red, revenge green, streak gold, box light blue.
   - Checkboxes in the Game tab also set how a map starts for `amx_cams_on`, `amx_undead_on` and `amx_weapons_on`
