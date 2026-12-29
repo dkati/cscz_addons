@@ -4,6 +4,9 @@ Newest version first. After every install the installer shows all versions of th
 release (e.g. everything since 5.0.0) and marks the ones that are new for you.
 Format: a `## <version>` line, then one `- ` bullet per change.
 
+## 6.0.0
+- New headshot streak: headshots in a row without dying give 500$ (2), +25 health (3) and a gold glow for everyone to see (5) (on/off in Create Server > Game tab)
+
 ## 5.2.0
 - New "Σαψαλικο mode": a bonus round after every 2, 3, 5 or 10 rounds, with 1 HP + grenades only or 1 HP + a random pistol (Create Server > Game tab)
 - Bonus round: no knife, no buying, and you get your guns and armor back afterwards, even if you died

@@ -52,7 +52,7 @@ public event_restart() {
 
 // round_modes comes before this plugin in plugins.ini, so it already knows what kind of round this is
 public event_new_round() {
-    g_Bonus = is_bonus_round()
+    g_Bonus = cscz_is_bonus_round()
     if (g_Bonus) {
         update_glow()
         return
@@ -120,9 +120,4 @@ public fw_addtofullpack(es, e, ent, host, flags, player, set) {
     set_es(es, ES_RenderMode, kRenderNormal)
     set_es(es, ES_RenderAmt, GLOW)
     return FMRES_IGNORED
-}
-
-bool:is_bonus_round() {
-    if (callfunc_begin("bonus_round", "round_modes.amxx") != 1) return false
-    return callfunc_end() != 0
 }

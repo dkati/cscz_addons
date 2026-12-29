@@ -43,7 +43,7 @@ clear_wanted() {
 }
 
 public pick_wanted() {
-    if (!get_pcvar_num(g_pOn) || is_bonus_round()) return
+    if (!get_pcvar_num(g_pOn) || cscz_is_bonus_round()) return
 
     new bots[32], num
     for (new i = 1; i <= 32; i++) {
@@ -79,9 +79,4 @@ public event_death() {
     get_user_name(killer, killerName, charsmax(killerName))
     set_dhudmessage(40, 255, 40, -1.0, 0.25, 0, 0.0, 3.0, 0.2, 0.8)
     show_dhudmessage(0, "%s: +%d$ για τον %s!", killerName, money, name)
-}
-
-bool:is_bonus_round() {
-    if (callfunc_begin("bonus_round", "round_modes.amxx") != 1) return false
-    return callfunc_end() != 0
 }

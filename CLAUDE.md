@@ -168,10 +168,13 @@ scripts/update.ps1        the GitHub updater (OTA)
     round_modes' public `bonus_round()`, so keep them after it in plugins.ini); a grudge waits for the round after.
     Until then he glows green only on that player's screen (`FM_AddToFullPack`, hooked only while a grudge is open);
     if he is also the bounty, red and green alternate.
+  - `streak` – a human's headshots on enemies in a row, until death, also across rounds: 2 = +500$, 3 = +25 health,
+    5 = message to all + gold glow until death. Other kills neither count nor break it; bonus rounds are ignored
+    (a death there keeps the streak). On/off = cvar `amx_streak`, a checkbox in the same tab.
   - Checkboxes in the Game tab also set how a map starts for `amx_cams_on`, `amx_undead_on` and `amx_weapons_on`
     (the J menu, in stats); I and K still switch the first two during play.
   - In Greek texts a headshot is called "τίμπα" (not "κεφαλιά").
-  - Choices of the Game tab are read with `include/cscz_menu.inc` (`cscz_read_menu_choice`).
+  - Choices of the Game tab are read with `include/cscz_menu.inc` (`cscz_read_menu_choice`); it also has `cscz_is_bonus_round()`.
   - `sequentialkills` – disabled; its `misc/*kill.wav` sounds don't exist
 - Extra keys are bound in `mod_pack/czero_addon/userconfig.cfg`: P = `pause_toggle`, I = `cams_toggle`,
   K = `undead_toggle`, J = `weapons_table` (pick a player, see their kills per weapon; J was lifesteal_toggle and CZ's "cheer" before), L = `cam_chase`, O = `data_toggle` (each player hides/shows their own

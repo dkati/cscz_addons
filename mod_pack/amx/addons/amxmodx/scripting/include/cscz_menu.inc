@@ -36,3 +36,10 @@ stock cscz_read_menu_choice(const name[], cvar, seen) {
     }
     fclose(file)
 }
+
+// Is a bonus round of round_modes being played? In a new-round event this is only right for plugins
+// that come after round_modes in plugins.ini.
+stock bool:cscz_is_bonus_round() {
+    if (callfunc_begin("bonus_round", "round_modes.amxx") != 1) return false
+    return callfunc_end() != 0
+}

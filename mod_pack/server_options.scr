@@ -51,3 +51,10 @@
 		{ "1" }
 	}
 
+	"amx_streak"
+	{
+		"#Cscz_Streak"
+		{ BOOL }
+		{ "1" }
+	}
+
