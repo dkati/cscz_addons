@@ -4,8 +4,24 @@ Newest version first. After every install the installer shows all versions of th
 release (e.g. everything since 5.0.0) and marks the ones that are new for you.
 Format: a `## <version>` line, then one `- ` bullet per change.
 
-## 5.1.3
+## 5.2.0
+- New "Σαψαλικο mode": a bonus round after every 2, 3, 5 or 10 rounds, with 1 HP + grenades only or 1 HP + a random pistol (Create Server > Game tab)
+- Bonus round: no knife, no buying, and you get your guns and armor back afterwards, even if you died
+- Bonus round: a CT win counts, a terrorist win gives no point ("Αχρηστοι...")
+- More realistic blood, and its size depends on the hit: big for the head, small for the legs
+- J: a player's kills open as a simple menu (picking a player could crash the game)
+- Main menu: new names "Παιξε μονος", "Κανε πιστα", "Βρες πιστα"
+- Create Server: playing over the internet is off by default
+- Updates from GitHub: never replace a newer version with an older one
+
+## 5.1.5
+- Stats: instead of HE kills, your own kills per weapon, one per line
+- J: pick any player (both teams, bots too) and see their kills per weapon
+
+## 5.1.4
 - Spray: our logo is now in the Options logo list ("julmaya", light blue) and no more "could not save" errors
+
+## 5.1.3
 - Undead ends when life steal heals you above 10 HP (it used to last the whole round)
 
 ## 5.1.2
