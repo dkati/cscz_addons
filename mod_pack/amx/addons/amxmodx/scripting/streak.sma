@@ -5,7 +5,7 @@
 
 // Headshot streak: headshots on enemies are counted until the player dies, also across rounds.
 //   2 in a row: +500$     3: +25 health (also above 100)
-//   5: everyone reads "... ΔΕΝ ΠΑΙΖΕΤΑΙ" and the player glows gold until he dies
+//   5: everyone reads "ΜΑΝΓΚΑΣ <name>" and the player glows gold until he dies
 // Kills without a headshot neither count nor break it. Human players only. Bonus rounds (round_modes)
 // are left out completely: nothing counts, and dying in one keeps the streak.
 //
@@ -25,7 +25,7 @@ new g_Streak[33]
 new bool:g_Bonus
 
 public plugin_init() {
-    register_plugin("Headshot Streak", "1.0", "Author")
+    register_plugin("Headshot Streak", "1.1", "Author")
     g_pOn = register_cvar("amx_streak", "1")
     cscz_read_menu_choice("amx_streak", g_pOn, register_cvar("amx_streak_seen", ""))
     register_event("HLTV", "event_new_round", "a", "1=0", "2=0")
@@ -82,7 +82,7 @@ public event_death() {
             new name[32]
             get_user_name(killer, name, charsmax(name))
             set_dhudmessage(255, 200, 0, -1.0, 0.17, 0, 0.0, 4.0, 0.2, 0.8)
-            show_dhudmessage(0, "Ο %s ΔΕΝ ΠΑΙΖΕΤΑΙ!", name)
+            show_dhudmessage(0, "ΜΑΝΓΚΑΣ %s", name)
         }
     }
 }
