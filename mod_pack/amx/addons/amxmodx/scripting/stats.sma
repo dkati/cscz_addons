@@ -14,7 +14,7 @@
 //   awp 2
 //
 // J ("weapons_table"): a menu with every player (both teams, bots too, most kills first); picking
-// one opens a window with that player's kills per weapon, one weapon per line.
+// one shows that player's kills per weapon in the same menu spot, one weapon per line.
 //
 // Kills are NOT counted by this plugin: they are read from the game with get_user_frags(),
 // so they always match the scoreboard (team kills -1, suicides -1, bomb defuse/plant +3,
@@ -57,11 +57,12 @@ new g_ScoreCT = 0
 new g_ScoreT = 0
 
 new g_pColY
+new const DETAILS_MENU[] = "StatsPlayerWeapons"
 new g_Lines[33]     // lines in the last box sent to each player (read by hotkeys_hud)
 new bool:g_Hidden[33]   // player pressed O: kill stats (and the key list) hidden
 
 public plugin_init() {
-    register_plugin("Stats", "1.5", "Author")
+    register_plugin("Stats", "1.6", "Author")
 
     g_pColY = register_cvar("amx_hudcol_y", "0.20")
 
@@ -69,6 +70,7 @@ public plugin_init() {
     register_event("TeamScore", "event_team_score", "a")
     register_clcmd("data_toggle", "cmd_data_toggle")   // O, bound in czero_addon/userconfig.cfg
     register_clcmd("weapons_table", "cmd_weapons_table")   // J, bound in czero_addon/userconfig.cfg
+    register_menucmd(register_menuid(DETAILS_MENU), MENU_KEY_9 | MENU_KEY_0, "details_menu_key")
     register_event("TextMsg", "event_game_restart", "a", "2=#Game_Commencing", "2=#Game_will_restart_in")
 
     // Refresh the box every second (and shortly after every death)
@@ -204,7 +206,7 @@ total_kills(id) {
 }
 
 // "weapons_table" (bound to J): a menu with every player (both teams, bots too), most kills first.
-// Picking one opens a window with that player's kills per weapon, one weapon per line.
+// Picking one shows that player's kills per weapon, one weapon per line.
 public cmd_weapons_table(id) {
     if (id < 1 || id > 32 || !is_user_connected(id)) return PLUGIN_HANDLED
 
@@ -256,13 +258,14 @@ public weapons_menu_pick(id, menu, item) {
     return PLUGIN_HANDLED
 }
 
+// A plain text menu, not show_motd(): the game crashed (15 s after joining) when this opened a MOTD
+// window. A menu holds 512 bytes, so the list stops with "..." if it ever gets that long.
 show_player_weapons(id, p) {
-    new name[32], title[48], text[1024], len = 0
+    new name[32], text[512], len = 0
     get_user_name(p, name, charsmax(name))
-    new team = get_user_team(p)
     new total = total_kills(p)
-    len += formatex(text[len], charsmax(text) - len, "%s  (%s)^n^nKills: %d   Headshots: %d^n^n",
-        name, team == 2 ? "CT" : "T", total, g_PlayerHeadshots[p])
+    len += formatex(text[len], charsmax(text) - len, "\y%s%s^n\wKills: %d   Headshots: %d^n^n",
+        get_user_team(p) == 2 ? "[CT] " : "[T] ", name, total, g_PlayerHeadshots[p])
     if (!total) {
         len += formatex(text[len], charsmax(text) - len, "No kills yet.^n")
     } else {
@@ -273,13 +276,21 @@ show_player_weapons(id, p) {
                 if (!used[w] && g_WeaponKills[p][w] > 0 && (best < 0 || g_WeaponKills[p][w] > g_WeaponKills[p][best])) best = w
             }
             if (best < 0) break
+            if (len > charsmax(text) - 70) {       // keep room for the key lines below
+                len += formatex(text[len], charsmax(text) - len, "...^n")
+                break
+            }
             used[best] = 1
             len += formatex(text[len], charsmax(text) - len, "%s   %d^n", g_WeaponShow[best], g_WeaponKills[p][best])
         }
     }
-    len += formatex(text[len], charsmax(text) - len, "^nPress J for another player.")
-    copy(title, charsmax(title), name)
-    show_motd(id, text, title)
+    len += formatex(text[len], charsmax(text) - len, "^n\y9.\w Back^n\y0.\w Exit")
+    show_menu(id, MENU_KEY_9 | MENU_KEY_0, text, -1, DETAILS_MENU)
+}
+
+public details_menu_key(id, key) {
+    if (key == 8) cmd_weapons_table(id)     // key 9 = back to the player list
+    return PLUGIN_HANDLED
 }
 
 public refresh_hud() {
